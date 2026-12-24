@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+_modules/
+dist/
+demo.html
+*.ptx
+*.hsaco
+*.log
+*.zip
+*.json
+!docs/amd-offline.json
+!docs/cuda-sm89.json
+.env*

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 292" width="960" height="292" role="img" aria-labelledby="title desc">
+  <title id="title">One unintended intersection from three targets</title>
+  <desc id="desc">The targets (1,0,0), (0,1,0) and (0,0,1) supply three orthogonal projection lines. The origin lies on all three and is absent from the target set.</desc>
+  <rect width="960" height="292" rx="14" fill="#0b2030"/>
+  <g fill="none" stroke="#33505e" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M230 43 95 102 230 161 365 102 230 43M95 102V195L230 254 365 195V102M230 161V254"/>
+    <path d="M95 195 230 136 365 195M230 43V136"/>
+  </g>
+  <path d="M230 43V136L95 195M230 136 365 195" fill="none" stroke="#9fc7cf" stroke-width="2.6" stroke-dasharray="6 5"/>
+  <g fill="#52e5d0" stroke="#dcfffc" stroke-width="1.5">
+    <circle cx="230" cy="43" r="8"/><circle cx="95" cy="195" r="8"/><circle cx="365" cy="195" r="8"/>
+  </g>
+  <circle cx="230" cy="136" r="16" fill="#0b2030" stroke="#ffbc69" stroke-width="2"/>
+  <circle cx="230" cy="136" r="9" fill="#ffbc69"/>
+  <g font-family="Consolas, monospace" font-size="16" fill="#caf9f0">
+    <text x="249" y="40">(0,0,1)</text><text x="46" y="227">(0,1,0)</text><text x="337" y="227">(1,0,0)</text>
+    <text x="256" y="131" fill="#ffd49c">(0,0,0)</text>
+  </g>
+  <path d="M442 32V260" stroke="#33505e"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="485" y="62" fill="#eff9fc" font-weight="bold" font-size="25">Three targets, one ghost</text>
+    <g font-size="17" fill="#bed2db">
+      <text x="485" y="101">Three projection lines meet at the origin.</text>
+      <text x="485" y="126">No target was placed there.</text>
+    </g>
+    <circle cx="495" cy="176" r="6" fill="#52e5d0"/>
+    <circle cx="495" cy="219" r="6" fill="#ffbc69"/>
+    <g font-size="17" font-weight="600">
+      <text x="513" y="182" fill="#52e5d0">Targets</text>
+      <text x="513" y="225" fill="#ffbc69">Ghost</text>
+    </g>
+    <g fill="#e3f1f6" font-size="16" font-family="Consolas, monospace">
+      <text x="604" y="182">(1,0,0)  (0,1,0)  (0,0,1)</text>
+      <text x="604" y="225">(0,0,0)</text>
+    </g>
+  </g>
+</svg>

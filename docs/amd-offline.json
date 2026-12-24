@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "mode": "offline-amdgpu",
+  "hipcc_tested": false,
+  "hardware_tested": false,
+  "source_sha256": "e2444c2d3ed215d8cf1f55ef08bda2acb0a61fff86cb54b6a5d69f085d73197b",
+  "clang": "23.1.7",
+  "llvm": "22.1.0",
+  "targets": [
+    {
+      "arch": "gfx90a",
+      "wavefront": 64,
+      "max_group": 1024,
+      "args": [
+        [
+          "data",
+          0,
+          8,
+          "global_buffer"
+        ],
+        [
+          "first_target",
+          8,
+          4,
+          "by_value"
+        ],
+        [
+          "words",
+          12,
+          4,
+          "by_value"
+        ],
+        [
+          "count",
+          16,
+          4,
+          "by_value"
+        ]
+      ]
+    },
+    {
+      "arch": "gfx942",
+      "wavefront": 64,
+      "max_group": 1024,
+      "args": [
+        [
+          "data",
+          0,
+          8,
+          "global_buffer"
+        ],
+        [
+          "first_target",
+          8,
+          4,
+          "by_value"
+        ],
+        [
+          "words",
+          12,
+          4,
+          "by_value"
+        ],
+        [
+          "count",
+          16,
+          4,
+          "by_value"
+        ]
+      ]
+    },
+    {
+      "arch": "gfx1100",
+      "wavefront": 32,
+      "max_group": 1024,
+      "args": [
+        [
+          "data",
+          0,
+          8,
+          "global_buffer"
+        ],
+        [
+          "first_target",
+          8,
+          4,
+          "by_value"
+        ],
+        [
+          "words",
+          12,
+          4,
+          "by_value"
+        ],
+        [
+          "count",
+          16,
+          4,
+          "by_value"
+        ]
+      ]
+    }
+  ]
+}

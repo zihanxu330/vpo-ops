@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vpo-ops"
+version = "0.2.0"
+description = "Detect unintended voxel intersections in three orthogonal projections"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+readme = "README.md"
+license = {file = "LICENSE"}
+
+[tool.setuptools]
+packages = ["vpo_ops"]
+
+[tool.setuptools.package-data]
+vpo_ops = ["kernels/*.cu", "kernels/*.hip", "kernels/*.inc"]

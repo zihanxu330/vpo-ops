@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPO · Ghost voxel lab</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#142d3c;background:#f3f6f7}
+body{max-width:1210px;margin:auto;padding:24px 4vw 32px}
+header,nav,.row,.legend,.tools,.meta,.sample{display:flex;align-items:center;gap:10px}
+header,.row,.sample{justify-content:space-between}
+header{border-bottom:1px solid #d5e0e5;padding-bottom:16px}
+.logo{font-weight:850;letter-spacing:.05em;font-size:19px}
+.logo span{color:#057970}
+code,.meta,.label{font:13px ui-monospace,Consolas,monospace}
+.meta{color:#416475}
+button{cursor:pointer;font:inherit;font-size:14px;font-weight:570;color:inherit;background:white;padding:8px 14px;border:1px solid #cbdadf;border-radius:8px}
+button:hover{border-color:#009986}
+button:focus-visible,canvas:focus-visible{outline:3px solid #2997ed;outline-offset:3px}
+h1{font-size:clamp(26px,3vw,40px);letter-spacing:-.035em;margin:21px 0 2px;line-height:1.25}
+p{margin:6px 0;color:#476372}
+nav{flex-wrap:wrap;margin:19px 0 14px;gap:7px}
+nav button[aria-pressed="true"]{color:white;background:#103d49;border-color:#103d49}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(325px,1fr);gap:16px}
+section,aside{border-radius:17px;overflow:hidden}
+section{position:relative;display:flex;flex-direction:column;background:#0b212e;color:#e9f5f7}
+.legend{padding:18px 20px;gap:17px;font-size:13px;flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--color)}
+#plot{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#plot:active{cursor:grabbing}
+#space{position:relative;flex:1;min-height:330px}
+.tools{justify-content:space-between;padding:15px 17px;color:#aec4d0;font-size:12px}
+.tools button{background:#153545;color:white;border-color:#315261;padding:5px 10px}
+.tools .row{gap:5px}
+aside{background:#fff;border:1px solid #dce5ea;padding:21px}
+h2{font-size:18px;margin:0}
+#probe{font-size:16px;font-weight:bold}
+#next{padding:4px 9px;font-size:13px}
+#status{display:inline-block;margin:12px 0 4px;padding:4px 10px;font-weight:650;font-size:13px;border-radius:5px;color:#106654;background:#def5ed}
+#status.ghost{color:#8d4407;background:#fff0d7}
+#why{font-size:14px;min-height:63px}
+.sample{border-top:1px solid #e3eaee;padding:9px 0;justify-content:flex-start;gap:16px}
+.sample canvas{width:70px;height:70px;flex:none;border-radius:8px;background:#eef5f6}
+.sample p{font-size:13px;margin:4px 0}
+.label{font-weight:bold;color:#086959}
+.missing .label{color:#9d4905}
+footer{font-size:13px;color:#526e7a;margin-top:14px}
+@media(max-width:840px){body{padding:16px}main{grid-template-columns:1fr}#space{height:45vh;flex:none}#why{min-height:0}.legend{gap:10px;padding:14px}.tools{padding:12px}.meta{font-size:12px}.logo{font-size:16px}}
+@media(max-width:500px){.tools{flex-wrap:wrap}nav button{flex:1 1 44%;font-size:13px;padding:9px 4px}#space{min-height:285px}.legend{font-size:12px}.meta{gap:6px}#lang{padding:5px 9px}}
+</style>
+<header>
+  <div class="logo">VPO<span> / </span>LAB</div>
+  <div class="meta"><span id="engine"></span><button id="lang" type="button">中文</button></div>
+</header>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<nav id="cases"></nav>
+<main>
+  <section>
+    <div class="legend">
+      <span style="--color:#55e2d1" id="real"></span>
+      <span style="--color:#ffb45d" id="phantom"></span>
+      <span style="--color:#b3c6d1" id="ray"></span>
+    </div>
+    <div id="space"><canvas tabindex="0" id="plot"></canvas></div>
+    <div class="tools">
+      <span id="hint"></span>
+      <div class="row">
+        <button id="out">−</button><button id="in">+</button><button id="reset"></button>
+      </div>
+    </div>
+  </section>
+  <aside aria-live="polite">
+    <div class="row"><h2 id="reading"></h2><button id="next"></button></div>
+    <div class="row"><code id="probe"></code><span id="status"></span></div>
+    <p id="why"></p>
+    <div id="projections"></div>
+  </aside>
+</main>
+<footer id="foot"></footer>
+<script id="payload" type="application/json">__VPO_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('payload').textContent);
+const plot=$('plot'), axes='XYZ', cyan='#55e2d1', amber='#ffb45d', pale='#b3c6d1';
+let scene=0, selected=0, zh=false, yaw, pitch, zoom;
+const tr=(en,cn)=>zh?cn:en;
+const tuple=p=>'('+p.join(', ')+')';
+const equal=(p,q)=>p.every((n,i)=>q[i]===n);
+const active=()=>data.scenes[scene];
+const current=()=>active().probes[selected];
+
+function fit(canvas,w,h){
+  const ratio=Math.min(devicePixelRatio||1,3);
+  canvas.width=Math.round(w*ratio);
+  canvas.height=Math.round(h*ratio);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(ratio,ratio);
+  return ctx;
+}
+function line(c,a,b,color,width=1,dash=[]){
+  c.beginPath();c.moveTo(...a);c.lineTo(...b);
+  c.lineWidth=width;c.strokeStyle=color;c.setLineDash(dash);c.stroke();
+  c.setLineDash([]);
+}
+function dot(c,p,r,fill,edge,width=1.5){
+  c.beginPath();c.arc(p[0],p[1],r,0,Math.PI*2);
+  c.fillStyle=fill;c.fill();c.lineWidth=width;c.strokeStyle=edge;c.stroke();
+}
+function range(){
+  const values=active().targets.flat();
+  return [Math.min(0,...values),Math.max(1,...values)];
+}
+function draw(){
+  const w=$('space').clientWidth,h=$('space').clientHeight;
+  const c=fit(plot,w,h), [lo,hi]=range(), mid=(lo+hi)/2;
+  const scale=zoom*Math.min(w*.46,h*.49)/((hi-lo)*.92);
+  const co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  function project(p){
+    const [x,y,z]=p.map(n=>(n-mid)*scale);
+    return [w/2+x*co-y*si,h/2+(x*si+y*co)*sp-z*cp];
+  }
+  // Three families of parallel lattice edges. Dashed segments show the
+  // projection rays through the selected probe.
+  const q=current(), {targets,ghosts}=active();
+  for(let k=0;k<3;k++){
+    for(const a of [lo,hi])for(const b of [lo,hi]){
+      const p=[lo,lo,lo];p[(k+1)%3]=a;p[(k+2)%3]=b;
+      const start=project(p);p[k]=hi;
+      line(c,start,project(p),'#365363');
+    }
+  }
+  for(let k=0;k<3;k++){
+    const p=q.slice();p[k]=lo;
+    const a=project(p);p[k]=hi;
+    const support=targets.some(t=>t.every((v,i)=>k===i||q[i]===v));
+    if(support)line(c,a,project(p),pale,2,[5,5]);
+  }
+  const r=Math.max(6,Math.min(w,h)*.024);
+  for(const p of targets)dot(c,project(p),r,cyan,'#d3fff8');
+  for(const p of ghosts)dot(c,project(p),r,amber,'#ffe8ca');
+  const xy=project(q),ghost=ghosts.some(p=>equal(p,q));
+  const on=targets.some(p=>equal(p,q));
+  const color=ghost?amber:on?cyan:pale;
+  dot(c,xy,r+5,'transparent',color,2);
+  const label=tuple(q), size=13;
+  c.font='bold '+size+'px Consolas, monospace';c.textAlign='center';
+  const span=c.measureText(label).width/2+8;
+  const x=Math.max(span+3,Math.min(w-span-3,xy[0]));
+  const y=Math.min(h-14,Math.max(16,xy[1]+(xy[1]>h-55?-34:34)));
+  c.fillStyle='#071820';c.fillRect(x-span,y-13,span*2,25);
+  c.fillStyle=color;c.fillText(label,x,y+4);
+  // Orientation marker remains visible at every zoom level.
+  for(let k=0;k<3;k++){
+    const p=[mid,mid,mid];p[k]+=24/scale;
+    const [u,v]=project(p), a=u-w/2,b=v-h/2;
+    line(c,[39,40],[39+a,40+b],pale,1.5);
+    c.fillStyle=pale;c.fillText(axes[k],39+a*1.35,44+b*1.35);
+  }
+}
+function projections(){
+  const host=$('projections'), q=current();
+  host.replaceChildren();
+  for(const [a,b] of [[0,1],[0,2],[1,2]]){
+    const pair=p=>[p[a],p[b]];
+    const supports=active().targets.filter(p=>equal(pair(p),pair(q)));
+    const row=document.createElement('div'), thumb=document.createElement('canvas');
+    row.className='sample'+(supports.length?'':' missing');
+    const text=document.createElement('div'), head=document.createElement('div');
+    head.className='label';head.textContent=axes[a]+axes[b]+'  '+tuple(pair(q));
+    const detail=document.createElement('p');
+    detail.textContent=supports.length?tr('From ','来自 ')+supports.map(tuple).join(' · '):tr('No matching target','没有匹配的目标点');
+    text.append(head,detail);row.append(thumb,text);host.append(row);
+    const c=fit(thumb,70,70), [lo,hi]=range();
+    const xy=p=>[11+48*(p[a]-lo)/(hi-lo),59-48*(p[b]-lo)/(hi-lo)];
+    for(let i=lo;i<=hi;i++){
+      const n=11+48*(i-lo)/(hi-lo);
+      line(c,[n,11],[n,59],'#c8d8df');line(c,[11,n],[59,n],'#c8d8df');
+    }
+    for(const p of active().targets)dot(c,xy(p),3.5,'#138379','#138379',1);
+    dot(c,xy(q),7,'transparent',supports.length?'#1b3d53':'#c16215',2);
+  }
+}
+function refresh(){
+  document.documentElement.lang=zh?'zh-CN':'en';
+  $('lang').textContent=tr('中文','EN');
+  $('engine').textContent=data.backend.toUpperCase()+tr(' · 4 checks passed',' · 4 组校验通过');
+  $('title').textContent=tr('Where does a ghost voxel come from?','幽灵体素是怎样产生的？');
+  $('intro').textContent=tr('A position outside the target set can light up when all three of its projections match.','当三个投影都命中时，原本没有目标体素的位置也可能被点亮。');
+  const titles=tr(['Three targets','Remove (0, 0, 1)','Include the origin','Two ghosts'],['三个目标点','移除 (0, 0, 1)','加入原点','两个幽灵点']);
+  $('cases').replaceChildren();
+  titles.forEach((title,i)=>{
+    const b=document.createElement('button');b.textContent=title;
+    b.setAttribute('aria-pressed',String(i===scene));
+    b.onclick=()=>{scene=i;selected=0;refresh();reset()};
+    $('cases').append(b);
+  });
+  const {targets,ghosts,probes}=active(), q=current();
+  const ghost=ghosts.some(p=>equal(p,q)), on=targets.some(p=>equal(p,q));
+  $('real').textContent=tr('Targets','目标')+' · '+targets.length;
+  $('phantom').textContent=tr('Ghosts','幽灵')+' · '+ghosts.length;
+  $('ray').textContent=tr('Matching rays','匹配光束');
+  $('hint').textContent=tr('Drag or use arrows to rotate · Scroll to zoom','拖动或按方向键旋转 · 滚轮缩放');
+  $('reset').textContent=tr('Reset','复位');
+  $('out').setAttribute('aria-label',tr('Zoom out','缩小'));
+  $('in').setAttribute('aria-label',tr('Zoom in','放大'));
+  $('reading').textContent=tr('Inspect a position','检查位置');
+  $('next').hidden=probes.length===1;
+  $('next').textContent=tr('Next ghost','切换幽灵点');
+  $('probe').textContent=tuple(q);
+  $('status').className=ghost?'ghost':'';
+  $('status').textContent=ghost?tr('Ghost','幽灵点'):on?tr('Target','目标点'):tr('Unlit','未点亮');
+  $('why').textContent=ghost?
+    tr('All three pairs match. The circled position is absent from the input, so the detector flags it as a ghost.','三组坐标均能匹配。圆圈内的位置不在输入目标中，因此被识别为幽灵体素。'):
+    on?tr('The origin is now a requested target. All three pairs still match, but the extra voxel is gone.','原点现已列入目标。三组坐标依然匹配，此时没有多余的体素。'):
+    tr('Removing the upper target leaves no XY match for the origin. Two projections alone cannot light it.','移除上方目标后，原点缺少 XY 投影匹配。仅靠另外两组投影无法点亮它。');
+  plot.setAttribute('aria-label',titles[scene]+'. '+$('why').textContent);
+  $('foot').textContent=tr('The detector ran when this page was generated. Changing scenes replays saved results. Rings in each projection mark the inspected coordinate pair.','检测在页面生成时完成。切换场景时回放已保存的结果。投影小图中的圆环标出正在检查的坐标对。');
+  projections();draw();
+}
+function reset(){yaw=.70;pitch=.54;zoom=1;draw()}
+function rotate(dx,dy){yaw+=dx;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy));draw()}
+function magnify(factor){zoom=Math.max(.45,Math.min(2.6,zoom*factor));draw()}
+let drag;
+plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+plot.onpointermove=e=>{
+  if(drag&&plot.hasPointerCapture(e.pointerId)){
+    rotate((e.clientX-drag[0])*.01,(e.clientY-drag[1])*.01);
+    drag=[e.clientX,e.clientY];
+  }
+};
+plot.onlostpointercapture=()=>{drag=null};
+plot.onwheel=e=>{e.preventDefault();magnify(e.deltaY<0?1.09:.92)};
+plot.onkeydown=e=>{
+  const directions={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]};
+  if(directions[e.key]){e.preventDefault();rotate(...directions[e.key])}
+};
+$('in').onclick=()=>magnify(1.15);
+$('out').onclick=()=>magnify(1/1.15);
+$('reset').onclick=reset;
+$('next').onclick=()=>{selected=(selected+1)%active().probes.length;refresh()};
+$('lang').onclick=()=>{zh=!zh;refresh()};
+window.addEventListener('resize',draw);
+reset();refresh();
+</script>
+</html>
