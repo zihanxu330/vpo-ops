@@ -37,6 +37,6 @@ Use `profile.separate` and `profile.batch` to reproduce the table. The top-level
 |---|---|
 | CPU | Reference implementation, exhaustive 2 × 2 × 2 inputs, random tests and batch checks |
 | CUDA | Windows and Clang PTX on the device above |
-| HIP / ROCm | [Offline checks](amd-offline.md) on gfx90a, gfx942 and gfx1100. hipcc and hardware execution pending |
+| HIP / ROCm | [Linux gfx1100 acceptance](radeon.md) with hipcc and [offline checks](amd-offline.md) on gfx90a, gfx942 and gfx1100 |
 
 A JSON consistency check validates recorded fields and summary calculations. It cannot authenticate a device or replace a fresh run.

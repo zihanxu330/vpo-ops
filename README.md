@@ -4,11 +4,11 @@
 
 Detect ghost voxels in one exposure or a batch of independent exposures. Each target lights three orthogonal lines identified by its XY, XZ and YZ coordinates. A ghost is a position outside the target set supported by all three projections in the same exposure. This discrete model excludes beam width and scattering.
 
-**CUDA tested on Windows with an RTX 4060 Laptop GPU and Clang NVPTX.** HIP / ROCm is experimental. [AMD offline checks](docs/amd-offline.md) are available. Compilation with hipcc and execution on an AMD GPU are pending.
+**[Radeon Cloud results](docs/radeon.md)** · [Check HIP data](docs/hip-gfx1100.json) · [CUDA results](docs/validation.md) · [Three-target example](examples/exposure.py)
 
 ![Three targets supply the projection lines that create a ghost at the origin.](docs/ghost.svg)
 
-On a synthetic test with 100,000 targets across 131 exposures, batching reduced median detection time from **21.031 ms to 7.399 ms**. Both paths found all 608 expected ghosts. These timings cover detection only. See the [test setup and limits](docs/validation.md) and [raw CUDA samples](docs/cuda-sm89.json).
+On one AMD Radeon GPU (gfx1100), batching 131 exposures reduced median detection time from **21.445 ms to 4.490 ms**. Both paths returned the same 608 expected ghosts among 100,000 synthetic targets. The **4.78×** ratio compares two ways to use the same GPU. It covers detection only. The [CUDA benchmark](docs/cuda-sm89.json) was recorded independently on Windows.
 
 ## Try it on a CPU
 
@@ -16,6 +16,8 @@ From the directory containing `pyproject.toml`, run the following commands.
 
 ```sh
 python -m pip install .
+python -m examples.exposure --backend cpu
+python -m tools.report hip docs/hip-gfx1100.json
 python -m unittest discover -s tests -v
 python -m examples.demo --backend cpu --output demo.html
 ```
@@ -36,9 +38,9 @@ Use one visible GPU per process, a 64-bit little-endian host and a matching driv
 | Backend | Prerequisites | Build, test and benchmark |
 |---|---|---|
 | NVIDIA CUDA | NVIDIA driver and nvcc or Clang with NVPTX | `python accept.py cuda --arch sm_89 --repeats 101 --output cuda.json` |
-| AMD HIP (experimental) | Linux ROCm development installation with hipcc and rocminfo | `python accept.py hip --output hip.json` |
+| AMD HIP (experimental) | Linux ROCm development installation with hipcc and rocminfo | `python -m tools.radeon --repeats 101 --output hip.json` |
 
-Replace `sm_89` with the target of your device. For HIP use `--arch gfx942` only if GPU 0 matches that target. For an explicit compiler pass `--compiler` and its absolute path. HIP can also use `VPO_HIP_LIBRARY` to locate the runtime.
+Adjust the architecture to match device zero. For a compiler that returns raw AMDGPU ELF, you can also run `python accept.py hip --output hip.json`. Only `accept.py` takes `--compiler` and its absolute path. HIP can use `VPO_HIP_LIBRARY` to locate the runtime.
 
 To build only, use `python -m vpo_ops.build cuda --arch sm_89` or `python -m vpo_ops.build hip --arch gfx942`. Modules are local to the imported package under `vpo_ops/_modules`. For installed packages set `VPO_OPS_DIR` to the same trusted, writable absolute path during build and use. Rebuild whenever source or architecture changes. Use one detector per thread, close it on the same thread, and keep device 0 active during its lifetime.
 
@@ -77,7 +79,7 @@ Check a local report with `python -m tools.report cuda cuda.json` or `python -m 
 
 ## Validation status
 
-Windows, RTX 4060 Laptop GPU, Clang NVPTX and CPU have been exercised. AMD offline code generation was checked for gfx90a, gfx942 and gfx1100. **HIP hardware execution and hipcc compilation remain unverified.** Offline checks use a separate device-only branch. Binding tests use simulated calls and do not certify hardware. Linux CUDA, NVCC and Windows HIP also need independent validation.
+We tested HIP on Linux gfx1100 with hipcc and CUDA on Windows with an RTX 4060 Laptop GPU and Clang NVPTX. See the [Radeon test procedure](docs/radeon.md) for the compiler adapter. The [offline checks](docs/amd-offline.md) for gfx90a, gfx942 and gfx1100 use a separate device-only branch. Linux CUDA, NVCC and Windows HIP still need independent validation.
 
 ## License
 

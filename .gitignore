@@ -13,4 +13,5 @@ demo.html
 *.json
 !docs/amd-offline.json
 !docs/cuda-sm89.json
+!docs/hip-gfx1100.json
 .env*

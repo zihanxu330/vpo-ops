@@ -1,5 +1,7 @@
 # AMD offline checks
 
+For a physical device run, see [Radeon Cloud validation](radeon.md). The checks below cover compilation only.
+
 Use the source checkout to check AMDGPU code generation before reserving a GPU. This optional tool executes no GPU work and does not call hipcc. The offline branch uses AMD built-ins with a fixed block size of 256. It includes the same mask-intersection source as the normal HIP build.
 
 ## Generate a fresh record
@@ -27,4 +29,4 @@ The second command checks report structure, expected target records, the recorde
 
 ## 中文速查
 
-在源码根目录运行上面的两条命令。第一条命令离线编译三个架构，核对设备文件格式、目标架构、入口符号、四个参数的偏移和大小，以及波宽和工作组容量。临时设备文件会自动清理，工具只保留 JSON。第二条命令只用 Python 标准库复核报告结构与本地源码摘要。真实 HIP 编译和 AMD 硬件运行仍需按主文档单独验证。
+在源码根目录运行上面的两条命令。第一条命令离线编译三个架构，核对设备文件格式、目标架构、入口符号、四个参数的偏移和大小，以及波宽和工作组容量。临时设备文件会自动清理，工具只保留 JSON。第二条命令只用 Python 标准库复核报告结构与本地源码摘要。另见 [gfx1100 真机记录](radeon.md)。

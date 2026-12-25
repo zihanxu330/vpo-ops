@@ -1,5 +1,10 @@
 # Changelog
 
+## Radeon validation · 2026-12-25
+
+- Added a [gfx1100 acceptance record](docs/radeon.md), an offline report test and a Linux launcher for hipcc offload bundles. The detector API and kernels remain at 0.2.0.
+- Added a three-target example that removes a false hit by changing one exposure boundary.
+
 ## 0.2.0
 
 - Added independent batched exposures with a single GPU kernel launch for a nonempty batch.

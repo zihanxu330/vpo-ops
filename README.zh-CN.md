@@ -4,18 +4,20 @@
 
 本库检测一次曝光中意外亮起的体素，也可批量检测多个相互独立的时隙。假设每个目标同时提供 XY、XZ 和 YZ 三条正交投影线。若一个非目标位置的三条投影线在同一时隙内均已开启，该位置就是幽灵体素。模型采用整数坐标，暂不考虑光束宽度和散射。
 
-**CUDA 已在 Windows、RTX 4060 Laptop GPU 和 Clang NVPTX 环境下实测。** HIP / ROCm 后端处于实验阶段，已完成[离线检查](docs/amd-offline.md)，仍待 hipcc 编译与 AMD 真机验证。
+**[Radeon Cloud 实测与复现](docs/radeon.md)** · [HIP 原始数据](docs/hip-gfx1100.json) · [CUDA 实测](docs/validation.md) · [三点误亮示例](examples/exposure.py)
 
 ![三个目标点各提供一条经过原点的投影线，在原点形成幽灵体素。](docs/ghost.svg)
 
-在 10 万个合成目标点、131 个时隙的测试中，批量检测将耗时中位数从 **21.031 毫秒降至 7.399 毫秒**。两种方式均准确检出 608 个预设幽灵体素。计时仅覆盖检测算子，详见[测试方法与局限](docs/validation.md)和 [CUDA 原始数据](docs/cuda-sm89.json)。
+同一张 AMD Radeon（gfx1100）上，将 131 个时隙的逐隙检测合成一次批处理，中位耗时从 **21.445 ms 降至 4.490 ms**。两种方式都从 10 万个合成目标中检出 608 个预设误亮点。**4.78 倍**仅比较同卡两种检测方式。[CUDA 数据](docs/cuda-sm89.json)在另一台 Windows 设备上独立采集。
 
 ## 第一次运行
 
-在包含 pyproject.toml 的目录执行。若已安装 NumPy，也可直接从源码运行后两条命令。
+在包含 pyproject.toml 的目录执行。若已安装 NumPy，可跳过第一条。第二条演示如何只改动时隙边界来消除误亮，第三条在本机核对 Radeon 报告，无需 GPU。
 
 ```sh
 python -m pip install .
+python -m examples.exposure --backend cpu
+python -m tools.report hip docs/hip-gfx1100.json
 python -m unittest discover -s tests -v
 python -m examples.demo --backend cpu --output demo.html
 ```
@@ -36,9 +38,9 @@ print(detect_ghosts(points + [(0, 0, 0)]))  # ()
 | 设备 | 所需环境 | 构建并运行验收 |
 |---|---|---|
 | NVIDIA CUDA | NVIDIA 驱动，nvcc 或带 NVPTX 的 Clang | `python accept.py cuda --arch sm_89 --repeats 101 --output cuda.json` |
-| AMD HIP（实验性） | Linux ROCm 开发环境，含 hipcc 与 rocminfo | `python accept.py hip --output hip.json` |
+| AMD HIP（实验性） | Linux ROCm 开发环境，含 hipcc 与 rocminfo | `python -m tools.radeon --repeats 101 --output hip.json` |
 
-按实际硬件修改 CUDA 架构。HIP 默认从 rocminfo 识别，若有多种架构，需用 `--arch` 指定可见设备 0 的目标。可用 `--compiler` 指定编译器绝对路径，或用 `VPO_HIP_LIBRARY` 指定 HIP 库。显式请求 GPU 时，驱动缺失、模块过期或计算错误都会报错。
+按实际硬件修改 CUDA 架构。HIP 默认从 rocminfo 识别，若有多种架构，需用 `--arch` 指定可见设备 0 的目标。若编译器直接生成 AMDGPU ELF，也可用 `python accept.py hip --output hip.json`。仅 `accept.py` 支持 `--compiler`，可用 `VPO_HIP_LIBRARY` 指定 HIP 库。显式请求 GPU 时，驱动缺失、模块过期或计算错误都会报错。
 
 验收脚本执行单元测试、65 组随机小样本与 CPU 对照以及两组各含 10 万点的合成测试，仅在全部通过后写出报告。无上传操作。若只需要编译，可执行 `python -m vpo_ops.build cuda --arch sm_89` 或 `python -m vpo_ops.build hip --arch gfx942`，架构请按设备调整。默认模块位于导入的包目录下的 `_modules`。安装到其他目录后，建议在构建和运行前将 `VPO_OPS_DIR` 设为同一个可信、可写的绝对路径。
 
@@ -77,6 +79,6 @@ GPU 将时隙编号分别编码到 X、Y 索引，一次启动内核即可检测
 
 ## 验证范围与授权
 
-已在 Windows、RTX 4060 Laptop GPU、Clang NVPTX 上完成 CUDA 与 CPU 核对。gfx90a、gfx942、gfx1100 已做独立分支的离线设备代码生成检查。**尚未完成 hipcc 编译与 AMD 真机测试。** HIP 接口模拟测试用于验证调用参数和异常处理。Linux CUDA、NVCC 和 Windows HIP 也需另行验证。
+HIP 已在 Linux、gfx1100 和 hipcc 上实测，CUDA 已在 Windows、RTX 4060 Laptop GPU 和 Clang NVPTX 上实测。[Radeon 复现说明](docs/radeon.md)记录了编译器适配步骤。gfx90a、gfx942 和 gfx1100 的[离线检查](docs/amd-offline.md)使用单独的设备代码分支。Linux CUDA、NVCC 和 Windows HIP 仍需另行验证。
 
 本包自有代码采用 [MIT 许可证](LICENSE)。第三方依赖、编译器与驱动遵循各自的许可证。
