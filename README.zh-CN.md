@@ -1,5 +1,7 @@
 # VPO · 三维投影算子库
 
+[![Portable operator tests](https://github.com/zihanxu330/vpo-ops/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/zihanxu330/vpo-ops/actions/workflows/tests.yml)
+
 [English](README.md) · Python 3.10 及以上 · NumPy 1.24 及以上 · [MIT 许可](LICENSE)
 
 用 CPU、AMD HIP 或 NVIDIA CUDA 检测单次曝光或多个独立时隙中的幽灵体素。三个目标点提供的 XY、XZ、YZ 投影线可能在第四个位置相交，导致该位置意外亮起。VPO 按时隙返回这些额外的亮点。
@@ -17,7 +19,7 @@
 
 **只在同一行内比较**。每行用同一张卡，每条路径各测 101 次。两次实验使用的机器、系统和编译器不同。计时包含主机打包、传输、GPU 运算与解码，不含调度、显示指令生成和物理成像。
 
-**复现请使用[验证快照 `rocm-validation-2026-12-26`](https://github.com/zihanxu330/vpo-ops/tree/rocm-validation-2026-12-26)（[固定提交 `26458e0`](https://github.com/zihanxu330/vpo-ops/commit/26458e02b90344e15406479e9e9f8c1e465058dc)）。** 该快照包含原始计时数据及离线校验工具。克隆仓库后，先执行 `git checkout 26458e02b90344e15406479e9e9f8c1e465058dc`，再运行下面的命令。检测接口和内核仍为 **0.2.0**；[原始标签](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) 发布在 Radeon 实测之前。当前 `main` 分支用于后续开发。详见[更新记录](CHANGELOG.md)。
+**复现请使用[验证快照 `rocm-validation-2026-12-26`](https://github.com/zihanxu330/vpo-ops/tree/rocm-validation-2026-12-26)（[固定提交 `26458e0`](https://github.com/zihanxu330/vpo-ops/commit/26458e02b90344e15406479e9e9f8c1e465058dc)）。** 该快照包含原始计时数据及离线校验工具。克隆仓库后，先执行 `git checkout 26458e02b90344e15406479e9e9f8c1e465058dc`，再运行下面的命令。[验证发布页](https://github.com/zihanxu330/vpo-ops/releases/tag/rocm-validation-2026-12-26)提供源码压缩包与复现说明。检测接口和内核仍为 **0.2.0**；[原始标签](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) 发布在 Radeon 实测之前。当前 `main` 分支用于后续开发。详见[更新记录](CHANGELOG.md)。
 
 ## 在 CPU 上体验
 
