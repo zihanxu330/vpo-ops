@@ -3,6 +3,7 @@ import os
 import unittest
 import numpy as np
 
+from examples import depth_sweep
 from vpo_ops import Detector
 from vpo_ops.profile import fixture
 from vpo_ops.core import _pack_batch, _decode_batch
@@ -17,6 +18,29 @@ def software_kernel(points, cuts):
 
 
 class BatchTests(unittest.TestCase):
+    def test_depth_sweep(self):
+        # Compare complete coordinates and slot membership across the last short chunk.
+        expected_sizes = {
+            "original": ((208552, 208552, 100608), (25472, 206344, 99072)),
+            "aligned": ((114232, 114232, 33536), (13952, 114184, 33536)),
+            "disjoint": ((2425072, 2425072, 1676800), (42752, 345616, 198144)),
+        }
+        with Detector("cpu") as cpu:
+            for name, points, offsets, answer in depth_sweep.layouts():
+                self.assertEqual((len(points), len(answer), sum(map(len, answer))),
+                                 (100000, 131, 608))
+                one, split = expected_sizes.pop(name)
+                for limit, sizes in [(131, one), (16, split)]:
+                    with self.subTest(layout=name, limit=limit):
+                        chunks = tuple(depth_sweep.split(points, offsets, limit))
+                        self.assertEqual(len(chunks), 1 if limit == 131 else 9)
+                        self.assertEqual(depth_sweep.sizes(chunks), sizes)
+                        self.assertEqual(depth_sweep.detect(cpu, chunks), answer)
+                        replay = tuple(group for pts, cuts in chunks
+                                       for group in software_kernel(pts, cuts))
+                        self.assertEqual(replay, answer)
+        self.assertFalse(expected_sizes)
+
     def test_isolation(self):
         pts = np.array([[0,0,1],[1,0,0],[0,1,0]], dtype=np.int32)
         with Detector() as d:

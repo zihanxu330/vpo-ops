@@ -1,28 +1,48 @@
 # VPO · Volumetric Projection Operators
 
-[简体中文](README.zh-CN.md) · **0.2.0** · Python 3.10+ · NumPy 1.24+
+[简体中文](README.zh-CN.md) · Python 3.10+ · NumPy 1.24+ · [MIT](LICENSE)
 
-Detect ghost voxels in one exposure or a batch of independent exposures. Each target lights three orthogonal lines identified by its XY, XZ and YZ coordinates. A ghost is a position outside the target set supported by all three projections in the same exposure. This discrete model excludes beam width and scattering.
-
-**[Radeon Cloud results](docs/radeon.md)** · [Check HIP data](docs/hip-gfx1100.json) · [CUDA results](docs/validation.md) · [Three-target example](examples/exposure.py)
+Detect unintended voxels in a single exposure or a batch of independent exposures using a CPU, AMD HIP or NVIDIA CUDA. Three targets can light a fourth point when their XY, XZ and YZ projections intersect. VPO returns those extra points, grouped by exposure.
 
 ![Three targets supply the projection lines that create a ghost at the origin.](docs/ghost.svg)
 
-On one AMD Radeon GPU (gfx1100), batching 131 exposures reduced median detection time from **21.445 ms to 4.490 ms**. Both paths returned the same 608 expected ghosts among 100,000 synthetic targets. The **4.78×** ratio compares two ways to use the same GPU. It covers detection only. The [CUDA benchmark](docs/cuda-sm89.json) was recorded independently on Windows.
+## How much does batching save?
+
+On an AMD Radeon GPU (`gfx1100`), batching 131 exposures cut median detection time from **21.445 ms to 4.490 ms** (4.78× speedup). Both paths found all 608 expected ghosts in the correct exposures among 100,000 synthetic targets.
+
+| Recorded run | P50, 131 calls → 1 batch | P99, 131 calls → 1 batch | Median ratio | Raw samples |
+|---|---:|---:|---:|---|
+| [Radeon · HIP · Linux](docs/radeon.md) | 21.445 → 4.490 ms | 21.824 → 5.017 ms | **4.78×** | [gfx1100](docs/hip-gfx1100.json) |
+| [RTX 4060 Laptop · CUDA · Windows](docs/validation.md) | 21.031 → 7.399 ms | 37.380 → 9.513 ms | **2.84×** | [sm_89](docs/cuda-sm89.json) |
+
+Compare **within each row**. Each run used 101 samples per path on one GPU. The machines, operating systems and compilers differed. Times include host packing, transfers, GPU work and decoding. Scheduling, display commands and physical output are outside the measurement.
+
+**Reproducing the results?** Use the current `main` checkout. The detector API and kernels are at **0.2.0**. The [original tag](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) predates Radeon testing and the new examples. [Changes](CHANGELOG.md)
 
 ## Try it on a CPU
 
-From the directory containing `pyproject.toml`, run the following commands.
+Run from the repository root. The example moves one target into a different exposure. Check that the ghost at `(121, -282, 120)` disappears without changing any target coordinates.
 
 ```sh
 python -m pip install .
 python -m examples.exposure --backend cpu
-python -m tools.report hip docs/hip-gfx1100.json
-python -m unittest discover -s tests -v
 python -m examples.demo --backend cpu --output demo.html
 ```
 
-Open the generated file locally. Rotate the three targets, hide a supporting point, or fill the ghost. Four examples use detector output embedded at generation time. The viewer works offline. The Python package contains the operator and its device sources. The demo, tests and acceptance runner are in this source distribution.
+Open `demo.html` locally to rotate and zoom four scenes. The viewer uses precomputed detector output and works offline. The source checkout includes the examples, tests and tools. The installed Python package contains the operator and device sources.
+
+### Verify the measurements without a GPU
+
+```sh
+python -m tools.report hip docs/hip-gfx1100.json
+python -m tools.report cuda docs/cuda-sm89.json
+python -m examples.depth_sweep
+python -m unittest discover -s tests -v
+```
+
+The reports check the input and kernel fingerprints, recompute timing summaries and print separate stage diagnostics. The [depth sweep](docs/depth-sweep.md) shows how the same number of targets can require very different buffer sizes.
+
+## Python API
 
 ```python
 from vpo_ops import detect_ghosts
@@ -68,10 +88,11 @@ Both GPU backends prefix the two transverse axes with the exposure index before 
 
 Run `python -m vpo_ops.profile --backend cuda --repeats 101 --output timing.json` after building. The synthetic batch has 100,000 targets across 131 exposures with 608 known ghosts. Three warmups precede each timed path. Each reported sample covers the operator call with host packing, transfers, device work and decoding. Comparisons happen outside the timed interval. The separate path uses 131 sequential calls on the same GPU and the same inputs. Diagnostic passes record host packing, copy calls, a synchronized device event interval and decoding. Those passes add synchronization overhead. Their percentiles are independent. The count above 16.67 ms is a detection-only measure.
 
-Check a local report with `python -m tools.report cuda cuda.json` or `python -m tools.report hip hip.json`. To check the included CUDA report without a GPU, run `python -m tools.report cuda docs/cuda-sm89.json`. These commands verify fields, the kernel source fingerprint and timing summaries. Keep the original hardware log as provenance.
+Use `python -m tools.report hip hip.json` or `python -m tools.report cuda cuda.json` to check a new acceptance report. Keep the original hardware log as provenance.
 
 ## Semantics and limits
 
+- A ghost lies outside the target set and has support from all three projections within the same exposure. The discrete model excludes beam width and scattering.
 - Each call takes an iterable of integer triples or an integer array of shape `(N, 3)`. Negative coordinates and duplicates are supported. Duplicates collapse to a single target. The result is a lexicographically sorted tuple of unique coordinates. Booleans and floats are rejected.
 - The CPU uses a set join. Both device backends share a 32-bit mask intersection kernel. Use NumPy inputs for vectorized host packing. The host compresses coordinates, transfers masks and decodes the result. The module and device buffer are reused inside a detector context.
 - An oversized packed GPU buffer (over 256 MiB) or more than 2 million output coordinates raises `MemoryError`. Host temporaries need additional memory. Keep exposure boundaries intact when batching.

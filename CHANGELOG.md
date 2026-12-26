@@ -1,5 +1,11 @@
 # Changelog
 
+## Benchmark tools · 2026-12-26
+
+- Added a [depth sweep](docs/depth-sweep.md) to check coordinate and exposure identity across three depth layouts and two batch sizes. It reports packed sizes on the CPU and offers optional HIP and CUDA timing.
+- Extended the offline verifier to show wall-time percentiles, the same-device median ratio and separate diagnostic intervals. The verifier now rejects malformed samples and counts, including JSON booleans in numeric fields.
+- Added regression tests for the published HIP and CUDA tables. Both original records, the detector API and the kernels are unchanged.
+
 ## Radeon validation · 2026-12-25
 
 - Added a [gfx1100 acceptance record](docs/radeon.md), an offline report test and a Linux launcher for hipcc offload bundles. The detector API and kernels remain at 0.2.0.

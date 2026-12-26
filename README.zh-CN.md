@@ -1,28 +1,48 @@
 # VPO · 三维投影算子库
 
-[English](README.md) · v0.2.0 · Python 3.10 及以上 · NumPy 1.24 及以上
+[English](README.md) · Python 3.10 及以上 · NumPy 1.24 及以上 · [MIT 许可](LICENSE)
 
-本库检测一次曝光中意外亮起的体素，也可批量检测多个相互独立的时隙。假设每个目标同时提供 XY、XZ 和 YZ 三条正交投影线。若一个非目标位置的三条投影线在同一时隙内均已开启，该位置就是幽灵体素。模型采用整数坐标，暂不考虑光束宽度和散射。
-
-**[Radeon Cloud 实测与复现](docs/radeon.md)** · [HIP 原始数据](docs/hip-gfx1100.json) · [CUDA 实测](docs/validation.md) · [三点误亮示例](examples/exposure.py)
+用 CPU、AMD HIP 或 NVIDIA CUDA 检测单次曝光或多个独立时隙中的幽灵体素。三个目标点提供的 XY、XZ、YZ 投影线可能在第四个位置相交，导致该位置意外亮起。VPO 按时隙返回这些额外的亮点。
 
 ![三个目标点各提供一条经过原点的投影线，在原点形成幽灵体素。](docs/ghost.svg)
 
-同一张 AMD Radeon（gfx1100）上，将 131 个时隙的逐隙检测合成一次批处理，中位耗时从 **21.445 ms 降至 4.490 ms**。两种方式都从 10 万个合成目标中检出 608 个预设误亮点。**4.78 倍**仅比较同卡两种检测方式。[CUDA 数据](docs/cuda-sm89.json)在另一台 Windows 设备上独立采集。
+## 批处理能节省多少时间？
 
-## 第一次运行
+在一张 AMD Radeon（`gfx1100`）上，把 131 次逐隙检测合成一次批处理，检测耗时中位数从 21.445 ms 降至 4.490 ms，前后比值为 **4.78 倍**。两条路径均从 10 万个合成目标中检出全部 608 个预设误亮点，所在时隙也全部正确。
 
-在包含 pyproject.toml 的目录执行。若已安装 NumPy，可跳过第一条。第二条演示如何只改动时隙边界来消除误亮，第三条在本机核对 Radeon 报告，无需 GPU。
+| 实测环境 | P50，逐隙 → 批量 | P99，逐隙 → 批量 | 中位数之比 | 原始数据 |
+|---|---:|---:|---:|---|
+| [Radeon · HIP · Linux](docs/radeon.md) | 21.445 → 4.490 ms | 21.824 → 5.017 ms | **4.78×** | [gfx1100](docs/hip-gfx1100.json) |
+| [RTX 4060 Laptop · CUDA · Windows](docs/validation.md) | 21.031 → 7.399 ms | 37.380 → 9.513 ms | **2.84×** | [sm_89](docs/cuda-sm89.json) |
+
+**只在同一行内比较**。每行用同一张卡，每条路径各测 101 次。两次实验使用的机器、系统和编译器不同。计时包含主机打包、传输、GPU 运算与解码，不含调度、显示指令生成和物理成像。
+
+**复现请使用当前 `main` 分支。** 检测接口和内核沿用 **0.2.0**。[原始标签](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) 发布在 Radeon 实测和新增示例之前。详见[更新记录](CHANGELOG.md)。
+
+## 在 CPU 上体验
+
+从仓库根目录执行。第一个示例只调整时隙边界，将一个目标移至另一时隙。三个目标的坐标保持不变，`(121, -282, 120)` 处的误亮随之消失。
 
 ```sh
 python -m pip install .
 python -m examples.exposure --backend cpu
-python -m tools.report hip docs/hip-gfx1100.json
-python -m unittest discover -s tests -v
 python -m examples.demo --backend cpu --output demo.html
 ```
 
-打开生成的本地 HTML，在页面右上角切换中文。四个示例可以旋转和缩放，并展示删除、补入目标对三投影的影响。页面使用生成时核对过的算子结果，可离线打开。源码包中附带测试、示例和验收脚本，pip 安装的 Python 包只含算子和设备源文件。
+本地打开 `demo.html`，可切换中文，旋转和缩放四个场景。页面使用预先算好的检测结果，可以离线查看。仓库包含示例、测试和工具，pip 安装的 Python 包包含算子和设备源文件。
+
+### 无需 GPU 即可核对实测数据
+
+```sh
+python -m tools.report hip docs/hip-gfx1100.json
+python -m tools.report cuda docs/cuda-sm89.json
+python -m examples.depth_sweep
+python -m unittest discover -s tests -v
+```
+
+前两条命令校验输入与内核源码摘要、复算计时数据，并单列各阶段诊断结果。[深度分布示例](docs/depth-sweep.md)展示了目标数量相同的情况下，缓冲区大小如何随深度重叠程度变化。
+
+## Python 接口
 
 ```python
 from vpo_ops import detect_ghosts
@@ -68,10 +88,11 @@ GPU 将时隙编号分别编码到 X、Y 索引，一次启动内核即可检测
 
 构建后执行 `python -m vpo_ops.profile --backend cuda --repeats 101 --output timing.json`，也可将 cuda 换成 hip。合成测试含 131 个时隙、10 万目标点和 608 个预设幽灵点，每种模式预热 3 次。脚本在相同设备上分别执行 131 次单隙检测和 1 次批量检测，检测耗时包含主机打包、传输、设备计算与解码，不含生成数据、编译和比对。另行诊断打包、传输调用、设备事件区间及解码，事件同步会引入额外开销。各阶段分位数不能相加，超出 16.67 毫秒的计数仅针对检测。
 
-执行 `python -m tools.report cuda cuda.json` 或 `python -m tools.report hip hip.json` 检查本地报告中的内核源码摘要、统计和预期值。没有 GPU 也可用 `python -m tools.report cuda docs/cuda-sm89.json` 核验随附报告。报告自洽性核验不能证明设备身份，请保留原始运行记录。
+用 `python -m tools.report hip hip.json` 或 `python -m tools.report cuda cuda.json` 核对新生成的验收报告。报告自洽性校验不能证明设备身份，请保留原始运行记录。
 
 ## 接口约定与性能
 
+- 每个时隙按三条正交投影线的交点判断误亮，模型忽略光束宽度与散射。
 - 单次检测传入整数三元组序列或形状为 (N, 3) 的整数数组。重复输入按同一目标处理，负数有效，浮点数和布尔值会报错。返回按字典序排列的去重三元组元组。多次曝光可用批量接口，保留时隙边界。
 - CPU 使用集合求交，两种 GPU 后端共用逐字位掩码内核。批量输入建议使用 NumPy 数组。主机完成坐标压缩、掩码打包与结果解码。在同一线程中复用 Detector 和设备缓冲区，使用期间保持设备与上下文不变。
 - 单份 GPU 打包缓冲区上限为 256 MiB，输出上限为 200 万个幽灵体素。超过限制会抛出 MemoryError，主机还需临时内存。
