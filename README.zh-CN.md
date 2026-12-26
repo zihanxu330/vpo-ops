@@ -8,16 +8,16 @@
 
 ## 批处理能节省多少时间？
 
-在一张 AMD Radeon（`gfx1100`）上，把 131 次逐隙检测合成一次批处理，检测耗时中位数从 21.445 ms 降至 4.490 ms，前后比值为 **4.78 倍**。两条路径均从 10 万个合成目标中检出全部 608 个预设误亮点，所在时隙也全部正确。
+在 AMD Radeon Cloud（设备报告 `gfx1100`，未识别具体零售型号）上，把 131 次逐隙检测合成一次批处理，检测耗时中位数从 21.445 ms 降至 4.490 ms，前后比值为 **4.78 倍**。两条路径均从 10 万个合成目标中检出全部 608 个预设误亮点，所在时隙也全部正确。
 
 | 实测环境 | P50，逐隙 → 批量 | P99，逐隙 → 批量 | 中位数之比 | 原始数据 |
 |---|---:|---:|---:|---|
-| [Radeon · HIP · Linux](docs/radeon.md) | 21.445 → 4.490 ms | 21.824 → 5.017 ms | **4.78×** | [gfx1100](docs/hip-gfx1100.json) |
+| [AMD Radeon Cloud（gfx1100）· HIP（实验性）· Linux](docs/radeon.md) | 21.445 → 4.490 ms | 21.824 → 5.017 ms | **4.78×** | [gfx1100](docs/hip-gfx1100.json) |
 | [RTX 4060 Laptop · CUDA · Windows](docs/validation.md) | 21.031 → 7.399 ms | 37.380 → 9.513 ms | **2.84×** | [sm_89](docs/cuda-sm89.json) |
 
 **只在同一行内比较**。每行用同一张卡，每条路径各测 101 次。两次实验使用的机器、系统和编译器不同。计时包含主机打包、传输、GPU 运算与解码，不含调度、显示指令生成和物理成像。
 
-**复现请使用当前 `main` 分支。** 检测接口和内核沿用 **0.2.0**。[原始标签](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) 发布在 Radeon 实测和新增示例之前。详见[更新记录](CHANGELOG.md)。
+**复现请使用[验证快照 `rocm-validation-2026-12-26`](https://github.com/zihanxu330/vpo-ops/tree/rocm-validation-2026-12-26)（[固定提交 `26458e0`](https://github.com/zihanxu330/vpo-ops/commit/26458e02b90344e15406479e9e9f8c1e465058dc)）。** 该快照包含原始计时数据及离线校验工具。克隆仓库后，先执行 `git checkout 26458e02b90344e15406479e9e9f8c1e465058dc`，再运行下面的命令。检测接口和内核仍为 **0.2.0**；[原始标签](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) 发布在 Radeon 实测之前。当前 `main` 分支用于后续开发。详见[更新记录](CHANGELOG.md)。
 
 ## 在 CPU 上体验
 
