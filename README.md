@@ -8,16 +8,16 @@ Detect unintended voxels in a single exposure or a batch of independent exposure
 
 ## How much does batching save?
 
-On an AMD Radeon GPU (`gfx1100`), batching 131 exposures cut median detection time from **21.445 ms to 4.490 ms** (4.78× speedup). Both paths found all 608 expected ghosts in the correct exposures among 100,000 synthetic targets.
+On AMD Radeon Cloud (device reports `gfx1100`; exact retail model not identified), batching 131 exposures cut median detection time from **21.445 ms to 4.490 ms** (4.78× speedup). Both paths found all 608 expected ghosts in the correct exposures among 100,000 synthetic targets.
 
 | Recorded run | P50, 131 calls → 1 batch | P99, 131 calls → 1 batch | Median ratio | Raw samples |
 |---|---:|---:|---:|---|
-| [Radeon · HIP · Linux](docs/radeon.md) | 21.445 → 4.490 ms | 21.824 → 5.017 ms | **4.78×** | [gfx1100](docs/hip-gfx1100.json) |
+| [AMD Radeon Cloud (gfx1100) · HIP (experimental) · Linux](docs/radeon.md) | 21.445 → 4.490 ms | 21.824 → 5.017 ms | **4.78×** | [gfx1100](docs/hip-gfx1100.json) |
 | [RTX 4060 Laptop · CUDA · Windows](docs/validation.md) | 21.031 → 7.399 ms | 37.380 → 9.513 ms | **2.84×** | [sm_89](docs/cuda-sm89.json) |
 
 Compare **within each row**. Each run used 101 samples per path on one GPU. The machines, operating systems and compilers differed. Times include host packing, transfers, GPU work and decoding. Scheduling, display commands and physical output are outside the measurement.
 
-**Reproducing the results?** Use the current `main` checkout. The detector API and kernels are at **0.2.0**. The [original tag](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) predates Radeon testing and the new examples. [Changes](CHANGELOG.md)
+**Reproducing the results?** Check out the [validation snapshot `rocm-validation-2026-12-26`](https://github.com/zihanxu330/vpo-ops/tree/rocm-validation-2026-12-26) at [commit `26458e0`](https://github.com/zihanxu330/vpo-ops/commit/26458e02b90344e15406479e9e9f8c1e465058dc), which includes the recorded raw measurements and offline verification tools. From a fresh clone, run `git checkout 26458e02b90344e15406479e9e9f8c1e465058dc` before the commands below. The detector API and kernels remain **0.2.0**; the [original tag](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) predates Radeon testing. `main` is the development branch. [Changes](CHANGELOG.md)
 
 ## Try it on a CPU
 
