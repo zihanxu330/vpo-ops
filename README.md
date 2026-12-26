@@ -1,5 +1,7 @@
 # VPO · Volumetric Projection Operators
 
+[![Portable operator tests](https://github.com/zihanxu330/vpo-ops/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/zihanxu330/vpo-ops/actions/workflows/tests.yml)
+
 [简体中文](README.zh-CN.md) · Python 3.10+ · NumPy 1.24+ · [MIT](LICENSE)
 
 Detect unintended voxels in a single exposure or a batch of independent exposures using a CPU, AMD HIP or NVIDIA CUDA. Three targets can light a fourth point when their XY, XZ and YZ projections intersect. VPO returns those extra points, grouped by exposure.
@@ -17,7 +19,7 @@ On AMD Radeon Cloud (device reports `gfx1100`; exact retail model not identified
 
 Compare **within each row**. Each run used 101 samples per path on one GPU. The machines, operating systems and compilers differed. Times include host packing, transfers, GPU work and decoding. Scheduling, display commands and physical output are outside the measurement.
 
-**Reproducing the results?** Check out the [validation snapshot `rocm-validation-2026-12-26`](https://github.com/zihanxu330/vpo-ops/tree/rocm-validation-2026-12-26) at [commit `26458e0`](https://github.com/zihanxu330/vpo-ops/commit/26458e02b90344e15406479e9e9f8c1e465058dc), which includes the recorded raw measurements and offline verification tools. From a fresh clone, run `git checkout 26458e02b90344e15406479e9e9f8c1e465058dc` before the commands below. The detector API and kernels remain **0.2.0**; the [original tag](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) predates Radeon testing. `main` is the development branch. [Changes](CHANGELOG.md)
+**Reproducing the results?** Check out the [validation snapshot `rocm-validation-2026-12-26`](https://github.com/zihanxu330/vpo-ops/tree/rocm-validation-2026-12-26) at [commit `26458e0`](https://github.com/zihanxu330/vpo-ops/commit/26458e02b90344e15406479e9e9f8c1e465058dc), which includes the recorded raw measurements and offline verification tools. From a fresh clone, run `git checkout 26458e02b90344e15406479e9e9f8c1e465058dc` before the commands below. The [validation release](https://github.com/zihanxu330/vpo-ops/releases/tag/rocm-validation-2026-12-26) includes source archives and reproduction notes. The detector API and kernels remain **0.2.0**; the [original tag](https://github.com/zihanxu330/vpo-ops/tree/v0.2.0) predates Radeon testing. `main` is the development branch. [Changes](CHANGELOG.md)
 
 ## Try it on a CPU
 
